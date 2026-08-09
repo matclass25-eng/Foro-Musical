@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Foro Musical - Flauta Dulce</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #16a085;
+            --background: #f4f6f7;
+            --card-bg: #ffffff;
+            --text: #333333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: #7f8c8d;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        input[type="file"] {
+            border: 1px dashed #bdc3c7;
+            padding: 10px;
+            width: 100%;
+            border-radius: 4px;
+            background: #fafafa;
+        }
+
+        button {
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: #1abc9c;
+        }
+
+        .post {
+            border-left: 4px solid var(--secondary);
+            margin-bottom: 20px;
+        }
+
+        .post h3 {
+            margin-top: 0;
+            color: var(--primary);
+        }
+
+        audio {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .comments-section {
+            margin-top: 15px;
+            border-top: 1px solid #ecf0f1;
+            padding-top: 10px;
+        }
+
+        .comment {
+            background: #f9f9f9;
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .comment-form {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .comment-form input {
+            flex: 1;
+            padding: 8px;
+        }
+
+        .comment-form button {
+            padding: 8px 15px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Foro de Interpretación: Flauta Dulce</h1>
+            <p>Comparte tu grabación, escucha a tus compañeros y deja retroalimentación constructiva.</p>
+        </header>
+
+        <!-- Formulario para subir canción -->
+        <div class="card">
+            <h3>Publicar Nueva Interpretación</h3>
+            <form id="postForm">
+                <div class="form-group">
+                    <label for="studentName">Nombre del Estudiante:</label>
+                    <input type="text" id="studentName" required placeholder="Ej. Ana Pérez">
+                </div>
+                <div class="form-group">
+                    <label for="songTitle">Título de la Canción / Obra:</label>
+                    <input type="text" id="songTitle" required placeholder="Ej. Danza Medieval">
+                </div>
+                <div class="form-group">
+                    <label for="audioFile">Archivo de Audio (MP3, WAV o M4A):</label>
+                    <input type="file" id="audioFile" accept="audio/*" required>
+                </div>
+                <button type="submit">Publicar en el Foro</button>
+            </form>
+        </div>
+
+        <!-- Muro del Foro -->
+        <div id="postsContainer">
+            <!-- Las publicaciones se cargarán aquí dinámicamente -->
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', loadPosts);
+
+        const postForm = document.getElementById('postForm');
+        const postsContainer = document.getElementById('postsContainer');
+
+        postForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('studentName').value;
+            const title = document.getElementById('songTitle').value;
+            const audioFile = document.getElementById('audioFile').files[0];
+
+            if (audioFile) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const audioUrl = event.target.result;
+                    
+                    const newPost = {
+                        id: Date.now(),
+                        name: name,
+                        title: title,
+                        audio: audioUrl,
+                        comments: []
+                    };
+
+                    savePost(newPost);
+                    postForm.reset();
+                    loadPosts();
+                };
+                reader.readAsDataURL(audioFile);
+            }
+        });
+
+        function getPosts() {
+            return JSON.parse(localStorage.getItem('flute_forum_posts')) || [];
+        }
+
+        function savePost(post) {
+            const posts = getPosts();
+            posts.unshift(post); // Agregar al inicio
+            localStorage.setItem('flute_forum_posts', JSON.stringify(posts));
+        }
+
+        function loadPosts() {
+            const posts = getPosts();
+            postsContainer.innerHTML = '';
+
+            if (posts.length === 0) {
+                postsContainer.innerHTML = '<div class="card" style="text-align: center; color: #7f8c8d;">Aún no hay publicaciones. ¡Sé el primero en compartir!</div>';
+                return;
+            }
+
+            posts.forEach(post => {
+                const postCard = document.createElement('div');
+                postCard.className = 'card post';
+                
+                let commentsHtml = '';
+                post.comments.forEach(comment => {
+                    commentsHtml += `<div class="comment"><strong>${comment.author}:</strong> ${comment.text}</div>`;
+                });
+
+                postCard.innerHTML = `
+                    <h3>${post.title}</h3>
+                    <p><em>Interpretado por: <strong>${post.name}</strong></em></p>
+                    <audio controls src="${post.audio}"></audio>
+                    
+                    <div class="comments-section">
+                        <h4>Comentarios y Retroalimentación</h4>
+                        <div id="comments-${post.id}">
+                            ${commentsHtml}
+                        </div>
+                        <form class="comment-form" onsubmit="addComment(event, ${post.id})">
+                            <input type="text" id="comment-author-${post.id}" placeholder="Tu nombre" required style="max-width: 120px;">
+                            <input type="text" id="comment-text-${post.id}" placeholder="Escribe un comentario constructivo..." required>
+                            <button type="submit">Comentar</button>
+                        </form>
+                    </div>
+                `;
+
+                postsContainer.appendChild(postCard);
+            });
+        }
+
+        function addComment(event, postId) {
+            event.preventDefault();
+            const authorInput = document.getElementById(`comment-author-${postId}`);
+            const textInput = document.getElementById(`comment-text-${postId}`);
+
+            const posts = getPosts();
+            const post = posts.find(p => p.id === postId);
+
+            if (post) {
+                post.comments.push({
+                    author: authorInput.value,
+                    text: textInput.value
+                });
+                localStorage.setItem('flute_forum_posts', JSON.stringify(posts));
+                loadPosts();
+            }
+        }
+    </script>
+</body>
+</html>
